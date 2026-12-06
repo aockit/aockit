@@ -12,6 +12,7 @@ export default defineCommand({
   },
   async run({ args }) {
     const { year } = args
-    return await updateReadme(year)
+    await updateReadme(year)
+    process.stdout.write(`Updated README for ${year}.\n`)
   }
 })

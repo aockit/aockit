@@ -1,10 +1,8 @@
-import { join } from 'pathe'
 import { defineCommand } from 'citty'
-import { createDevContext } from '../core/dev'
-import { data as conf } from '../core/io'
+import { runDay } from '../core/dev'
 import { checkDay } from '../core/generators/day'
-import type { Runner } from '../core/types'
-import { log } from '../core/dev/ui/logger'
+import { data as conf } from '../core/io'
+import { formatDay, getDayCount, normalizeRunner } from '../core/types'
 
 export default defineCommand({
   meta: {
@@ -32,37 +30,43 @@ export default defineCommand({
     },
     runner: {
       type: 'string',
-      description: 'Builder to use.',
+      description: 'Use native Node (default) or a custom command.',
       alias: 'r',
-      valueHint: 'esbuild|rolldown|jiti|<any custom command>'
+      valueHint: 'node|<custom command>'
     },
     builder: {
-      required: false,
       type: 'string',
       description: 'DEPRECATED: use --runner instead.',
-      alias: 'b',
-      valueHint: 'esbuild|rolldown|jiti'
+      alias: 'b'
+    },
+    once: {
+      type: 'boolean',
+      description: 'Run once without the interactive dashboard.'
     }
   },
   async run({ args }) {
-    const { year, day, template, runner: _runner, builder } = args
+    const { year, template, runner, builder, once } = args
+    if (!/^\d{4}$/.test(year)) throw new Error('Enter a four-digit year.')
+    if (
+      !/^\d{1,2}$/.test(args.day) ||
+      Number(args.day) < 1 ||
+      Number(args.day) > getDayCount(year)
+    )
+      throw new Error(
+        `Choose a day from 01 to ${getDayCount(year)} for ${year}.`
+      )
+    const day = formatDay(args.day)
     if (builder)
-      log('DEPRECATED: --builder is deprecated, use --runner instead.')
-
-    const runner = (_runner ?? builder) as Runner
-    const dir = join(year, day)
+      process.stderr.write('DEPRECATED: use --runner instead of --builder.\n')
 
     await checkDay(year, day, template)
 
     const data = await conf.load(year)
-    return createDevContext({
-      cli: {
-        dir,
-        day,
-        runner,
-        year
-      },
-      data
-    })
+    if (!data.days[day]) {
+      throw new Error(
+        `No day ${day} record in ${year}/.aockit.json. Run aoc migrate --year ${year} for older workspaces.`
+      )
+    }
+    return runDay(year, day, data, normalizeRunner(runner ?? builder), once)
   }
 })

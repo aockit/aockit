@@ -1,21 +1,21 @@
 #!/usr/bin/env node
-/* eslint-disable unicorn/prefer-top-level-await */
-import { defineCommand, runMain, type CommandDef } from 'citty'
-import { name, description, version } from '../package.json'
-
-const _def = (r: any) => (r.default || r) as Promise<CommandDef>
+import { defineCommand, runMain } from 'citty'
+import { description, version } from '../package.json'
 
 const main = defineCommand({
   meta: {
-    name,
+    name: 'aoc',
     description,
     version
   },
   subCommands: {
-    start: import('./cli/start').then(_def),
-    init: import('./cli/init').then(_def),
-    readme: import('./cli/readme').then(_def)
+    start: () => import('./cli/start').then((command) => command.default),
+    init: () => import('./cli/init').then((command) => command.default),
+    readme: () => import('./cli/readme').then((command) => command.default),
+    migrate: () => import('./cli/migrate').then((command) => command.default),
+    login: () => import('./cli/login').then((command) => command.default),
+    sync: () => import('./cli/sync').then((command) => command.default)
   }
 })
 
-runMain(main)
+void runMain(main)

@@ -1,13 +1,11 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "extends": [
-    "@taskylizard/biome-config"
-  ],
+  "extends": ["@taskylizard/biome-config"],
+  "vcs": {
+    "useIgnoreFile": true
+  },
   "files": {
-    "ignore": [
-      "testbeds/",
-      "trash/"
-    ]
+    "includes": ["**", "!**/testbeds/", "!**/trash/"]
   },
   "linter": {
     "rules": {

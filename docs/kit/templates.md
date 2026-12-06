@@ -29,6 +29,7 @@ Then, you can use the template by running `aoc start <day> -t <template_name>` w
 You can use the following variables in your template files:
 
 - `day`: The day number.
+- `paddedDay`: The two-digit day name (`01`, `02`, …).
 - `year`: The year number.
 
 Example:

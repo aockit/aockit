@@ -4,28 +4,26 @@ title: JavaScript Support
 
 # JavaScript Support
 
-aockit supports JavaScript and TypeScript out of the box with [esbuild](https://esbuild.github.io/) and [@parcel/watcher](https://npmjs.com/package/@parcel/watcher).
+aockit loads `index.ts`, `index.js`, or their Node module-specific variants directly in a fresh Node worker on every run. Node strips erasable TypeScript syntax without type-checking. Use explicit file extensions on relative imports (for example, `./helpers.ts`) and `import type` for type-only imports. Node does not apply `tsconfig.json` path aliases or support JSX or TypeScript syntax that requires code generation in this mode. See [Node's TypeScript documentation](https://nodejs.org/api/typescript.html) for the full rules.
 
 The `@aockit/core` package provides a `run()` function that you can use to run your solutions, and also write tests for your solutions.
 
 ## `run()`
 
-Runs your solutions with utilities and pretty formatting. It will also measure your performance using `node:perf_hooks`.
+`run({ part1, part2 })` accepts synchronous and asynchronous functions. Return a string, number, or bigint to record an answer, or `undefined` to skip a part. Timing starts immediately before calling each function and ends when it returns or its promise resolves. Input reads, worker startup, and display formatting are not included.
 
 The most commonly used functions are `part1` and `part2`.
 
-You can destructure context to use utilities like `readInput`, `sum`, `product`, `asc`, `desc`, `by`.
+Each solution function receives `{ raw, read }`. Import utilities like `sum`, `product`, `asc`, `desc`, and `by` from `@aockit/core`.
 
-#### `readInput()`
-
-This is a convenient abstraction for reading your input file as we execute built files directly in a worker thread from dist.
+#### `read()`
 
 It takes a single parameter, `lines` or `groups`, and returns a list.
 
 - `lines` splits your input by newlines. (`\n`)
 - `groups` splits your input by groups. (`\n\n`)
 
-#### `input`
+#### `raw`
 
 This is the raw input file, unmodified.
 
@@ -44,7 +42,7 @@ These are `compareFn`s for `Array.sort()`.
 
 We also provide a minimal testing framework for testing your solutions. You can add as many tests as you want. It works similarly to your logic for `part1` or `part2`, but you must provide your own input, most likely the example inputs.
 
-This includes a pretty logger similar to Vitest or Jest for pass and fail tests.
+Press `t` in the dashboard to run the tests. Test and benchmark results are shown as output rather than recorded as answers.
 
 Example:
 
@@ -61,27 +59,27 @@ const exampleInput = `.|...\\....
 ..//.|....`;
 
 run({
-  part1({ input }) {
-    return part1(_(input));
+  part1({ raw }) {
+    return part1(parseInput(raw));
   },
-  part2({ input }) {
-    return part2(_(input));
+  part2({ raw }) {
+    return part2(parseInput(raw));
   },
   tests: [
     {
       name: "Part 1 example",
       input: exampleInput,
       expected: 46,
-      solution({ input }) {
-        return part1(parseInput(input));
+      solution({ raw }) {
+        return part1(parseInput(raw));
       },
     },
     {
       name: "Part 2 example",
       input: exampleInput,
       expected: 52,
-      solution({ input }) {
-        return part2(parseInput(input));
+      solution({ raw }) {
+        return part2(parseInput(raw));
       },
     },
   ],

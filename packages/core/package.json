@@ -36,7 +36,7 @@
   "author": "taskylizard",
   "license": "MIT",
   "scripts": {
-    "build": "unbuild",
+    "build": "tsdown",
     "prepack": "pnpm build"
   },
   "dependencies": {

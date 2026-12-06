@@ -37,12 +37,13 @@ export const data = {
   save: async (year: string, _data: Data): Promise<void> => {
     try {
       const filePath = join(year, '.aockit.json')
-      const data = JSON.stringify(_data, null, 2)
-
-      await fsp.writeFile(filePath, data, {
-        encoding: 'utf-8',
-        flag: 'w'
-      })
+      const temp = `${filePath}.${process.pid}.tmp`
+      try {
+        await fsp.writeFile(temp, `${JSON.stringify(_data, null, 2)}\n`)
+        await fsp.rename(temp, filePath)
+      } finally {
+        await fsp.rm(temp, { force: true })
+      }
     } catch (error) {
       throw new FileOperationError(
         `Failed to save configuration for year ${year}`,
@@ -104,13 +105,17 @@ const CACHE_DIR =
         : join(homeDir, '.aockit')
 
 async function read(year: string, day: string) {
-  const filePath = join(year, day)
-  const pathname = join(CACHE_DIR, filePath)
-  return await fsp.readFile(pathname, { encoding: 'utf-8' })
+  for (const key of new Set([String(Number(day)), day])) {
+    try {
+      return await fsp.readFile(join(CACHE_DIR, year, key), 'utf8')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    }
+  }
 }
 
 async function write(year: string, day: string, data: string) {
-  const filePath = join(year, day)
+  const filePath = join(year, String(Number(day)))
   const pathname = join(CACHE_DIR, filePath)
   await fsp.mkdir(dirname(pathname), { recursive: true })
   return await fsp.writeFile(pathname, data)

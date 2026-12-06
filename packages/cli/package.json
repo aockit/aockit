@@ -15,16 +15,26 @@
     "access": "public"
   },
   "type": "module",
+  "engines": {
+    "node": "^22.18.0 || >=24"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs"
+    }
+  },
   "files": [
     "dist"
   ],
   "bin": {
-    "aoc": "./dist/cli.mjs"
+    "aoc": "./dist/cli.mjs",
+    "aockit": "./dist/cli.mjs"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build": "unbuild",
-    "prepack": "unbuild"
+    "build": "tsdown",
+    "prepack": "pnpm build"
   },
   "keywords": [
     "aoc",
@@ -34,38 +44,18 @@
   "license": "MIT",
   "dependencies": {
     "@aockit/core": "workspace:^",
-    "@clack/core": "^0.3.5",
     "@clack/prompts": "^0.8.2",
     "@parcel/watcher": "^2.5.0",
     "aocjs": "workspace:^",
-    "c12": "^2.0.1",
     "citty": "^0.1.6",
     "consola": "^3.2.3",
-    "defu": "^6.1.4",
-    "esbuild": "^0.24.0",
-    "execa": "^9.5.1",
-    "jiti": "^2.4.1",
-    "log-update": "^6.1.0",
+    "htmlparser2": "^12.0.0",
     "pathe": "^1.1.2",
-    "perfect-debounce": "^1.0.0",
-    "rolldown": "0.14.0",
     "tinyexec": "^0.3.1",
-    "tinyrainbow": "^1.2.0"
+    "typescript": "7.0.2",
+    "wrap-ansi": "^9.0.0"
   },
-  "peerDependencies": {
-    "esbuild": ">=0.24.0",
-    "jiti": ">=2.4.1",
-    "rolldown": ">=0.14.0"
-  },
-  "peerDependenciesMeta": {
-    "jiti": {
-      "optional": true
-    },
-    "esbuild": {
-      "optional": true
-    },
-    "rolldown": {
-      "optional": true
-    }
+  "optionalDependencies": {
+    "@napi-rs/keyring": "^2.1.2"
   }
 }

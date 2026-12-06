@@ -1,26 +1,22 @@
-import { generateResults, generateDayBadges } from '../generators/year'
+import { generateDayBadges, generateResults } from '../generators/year'
 import { data, readme } from '../io'
-import { log } from '../utils'
+import type { Data } from '../types'
 
-export async function updateReadme(year: string) {
-  const conf = await data.load(year)
-  const badges = generateDayBadges(conf)
-  const results = generateResults(conf)
-
-  const contents = await readme
-    .load(year)
-    .then((data) =>
-      data
-        .replace(
-          /<!--SOLUTIONS-->(?<badges>.|\n|\r)+<!--\/SOLUTIONS-->/,
-          `<!--SOLUTIONS-->\n\n${badges}\n\n<!--/SOLUTIONS-->`
-        )
-        .replace(
-          /<!--RESULTS-->(?<results>.|\n|\r)+<!--\/RESULTS-->/,
-          `<!--RESULTS-->\n\n${results}\n\n<!--/RESULTS-->`
-        )
+export function renderReadme(contents: string, conf: Data) {
+  return contents
+    .replace(
+      /<!--SOLUTIONS-->[\s\S]*?<!--\/SOLUTIONS-->/g,
+      () =>
+        `<!--SOLUTIONS-->\n\n${generateDayBadges(conf)}\n\n<!--/SOLUTIONS-->`
     )
+    .replace(
+      /<!--RESULTS-->[\s\S]*?<!--\/RESULTS-->/g,
+      () => `<!--RESULTS-->\n\n${generateResults(conf)}\n\n<!--/RESULTS-->`
+    )
+}
 
-  await readme.save(year, contents).catch((error) => console.error(error))
-  log.success(`Successfully updated README for year ${year}.`)
+export async function updateReadme(year: string, conf?: Data) {
+  const before = await readme.load(year)
+  const after = renderReadme(before, conf ?? (await data.load(year)))
+  if (before !== after) await readme.save(year, after)
 }

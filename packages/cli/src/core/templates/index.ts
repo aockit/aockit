@@ -3,7 +3,7 @@ import path from 'node:path'
 import { template } from './lib'
 import { basename } from 'pathe'
 import { data } from '../io'
-import type { Runner } from '../types'
+import { normalizeRunner } from '../types'
 
 export async function processTemplate(
   year: string,
@@ -14,7 +14,6 @@ export async function processTemplate(
 ): Promise<void> {
   const templateDir = path.join('templates')
   const templatePath = path.join(templateDir, templateName)
-  await fsp.mkdir(destination, { recursive: true })
 
   // Check if template exists
   try {
@@ -47,7 +46,9 @@ export async function processTemplate(
 
       if (basename(sourcePath) === 'runner') {
         const conf = await data.load(year)
-        conf.days[Number(day)].config!.runner = content as Runner
+        const entry = conf.days[day]
+        entry.config ??= {}
+        entry.config.runner = normalizeRunner(content)
         await data.save(year, conf)
         return
       }

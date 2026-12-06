@@ -1,22 +1,27 @@
 import fsp from 'node:fs/promises'
+import { stripVTControlCharacters } from 'node:util'
 import consola from 'consola'
-import type { Data } from './types'
-import { extname, join } from 'pathe'
-import { colors as c } from 'consola/utils'
+import { type Data, formatDay, getDayCount } from './types'
+
+// Treat user output and remote HTML as text rather than terminal commands.
+export const terminalText = (value: string) =>
+  stripVTControlCharacters(value)
+    .replace(/\r\n/g, '\n')
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: Strip control codes left after removing ANSI sequences.
+    .replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, '')
 
 export const log = consola.create({ defaults: { tag: '🎄' } })
-export const toFixed = (value: number, precision: number = 3) =>
-  Number(value.toFixed(precision))
+export const formatTime = (ms: number) =>
+  `${ms.toFixed(6).replace(/\.?0+$/, '')} ms`
 
 export function generateData(year: string): string {
   return JSON.stringify(
     {
       year: Number(year),
       days: Object.fromEntries(
-        Array.from({ length: 25 }, (_, index) => [
-          index + 1,
+        Array.from({ length: getDayCount(year) }, (_, index) => [
+          formatDay(index + 1),
           {
-            runner: null,
             part1: { solved: false, result: null, time: null },
             part2: { solved: false, result: null, time: null }
           }
@@ -33,66 +38,6 @@ export function accessible(path: string): Promise<boolean> {
     () => true,
     () => false
   )
-}
-
-export async function generateFileTree(
-  dirPath: string,
-  depth: number = Number.POSITIVE_INFINITY,
-  prefix: string = ''
-) {
-  // Validate input path
-  if (!(await accessible(dirPath))) {
-    throw new Error(`Directory does not exist: ${dirPath}`)
-  }
-
-  let tree = ''
-
-  // Read directory contents
-  const files = await fsp.readdir(dirPath, { recursive: true })
-
-  files.forEach(async (file, index) => {
-    const fullPath = join(dirPath, file)
-    const stats = await fsp.stat(fullPath)
-    const isLast = index === files.length - 1
-
-    // Determine tree prefix
-    const connector = isLast ? '└── ' : '├── '
-    const newPrefix = prefix + (isLast ? '    ' : '│   ')
-
-    // Color and style different file types
-    let displayName = file
-    if (stats.isDirectory()) {
-      displayName = c.blue(file)
-    } else if (stats.isSymbolicLink()) {
-      displayName = c.magenta(file)
-    } else if (stats.isFile()) {
-      const ext = extname(file)
-      switch (ext) {
-        case '.js':
-        case '.ts':
-          displayName = c.yellow(file)
-          break
-        case '.json':
-          displayName = c.green(file)
-          break
-        case '.md':
-          displayName = c.cyan(file)
-          break
-        default:
-          displayName = c.white(file)
-      }
-    }
-
-    // Add current file/directory to tree
-    tree += `${prefix}${connector}${displayName}\n`
-
-    // Recursively add subdirectories if depth allows
-    if (stats.isDirectory() && depth > 1) {
-      tree += generateFileTree(fullPath, depth - 1, newPrefix)
-    }
-  })
-
-  return tree
 }
 
 export function dedent(

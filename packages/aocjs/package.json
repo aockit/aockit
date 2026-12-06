@@ -13,6 +13,9 @@
   "homepage": "https://github.com/aockit/aockit#readme",
   "sideEffects": false,
   "type": "module",
+  "engines": {
+    "node": ">=20.18.1"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -36,10 +39,12 @@
   "author": "taskylizard",
   "license": "MIT",
   "scripts": {
-    "build": "unbuild",
+    "build": "tsdown",
     "prepack": "pnpm build"
   },
   "dependencies": {
-    "defu": "^6.1.4"
+    "defu": "^6.1.4",
+    "entities": "^9.0.0",
+    "undici": "^7.30.2"
   }
 }

@@ -1,209 +1,62 @@
 # 🎄 aockit
 
-[![npm version][npm-version-src]][npm-version-href]
-[![npm downloads][npm-downloads-src]][npm-downloads-href] [![jsDocs][jsdocs-src]][jsdocs-href]
-
-aockit is an polyglot CLI for [Advent of Code](https://adventofcode.com).
-
-- Scaffolds a minimal setup for Advent of Code with the folder structure: `<root>/<year>/<day>`
-- Downloads your input file and saves it locally
-- [Template support for other languages](#templates)
-- [Testing support](#testing)
-- Supports both JavaScript and TypeScript, powered by ESBuild (or experimentally other [builders](#builders))
-- Provides an elegant `run()` function and utilities
-
-🚧 This project is under heavy development.
+A polyglot CLI for [Advent of Code](https://adventofcode.com). It scaffolds two-digit day folders, downloads puzzle input, and watches your solutions in a terminal dashboard. It records answers and precise timings, and updates stars and the year README after accepted submissions.
 
 ## Usage
 
-Setup:
+Use Node.js 22.18+ on the Node 22 line, or Node.js 24+.
 
 ```sh
-[pnpm|npm|yarn|bun] init
-[pnpm|npm|yarn|bun] install -D @aockit/cli @aockit/core esbuild@0.24.0
+pnpm add -D @aockit/cli @aockit/core
+pnpm aoc init
+pnpm aoc start 01 --year 2026
 ```
 
-Then run `pnpm aoc init` (you may have to check the specifics for other package managers, or just add `aoc` as a package.json script.)
+Before downloading inputs or submitting answers, run `pnpm aoc login` and paste your Advent of Code `session` cookie into the masked prompt. It saves to the OS keychain with `@napi-rs/keyring`, or warns and uses a plaintext app-data file when the backend is unavailable. Locked keychains do not silently downgrade. Alternatively, use `AOC_SESSION` in your environment or `.env`. Keep `.env` out of Git and add `**/input.txt` to `.gitignore` to keep downloaded inputs private.
 
-This will scaffold a year folder for your current year by default.
+`1` and `01` both select `<year>/01`. Years through 2024 have 25 days; 2025 onward use 12. The dashboard runs on start and when files change. Use `r` to rerun, `t` for tests, `b` for benchmarks, `f` to fetch input, `u` to sync stars, `s` to review and confirm a submission, `v` to view the puzzle, and `q` to quit. Use `--once` for plain output without watching. The `aockit` executable is an alias for `aoc`.
 
-At this point, you'll need to add your Advent of Code browser session key, which requires a few more steps:
+The puzzle reader uses Glow-inspired styling for headings, emphasis, links, and code. Use `1`/`2` or Tab to switch parts, arrows or Page Up/Down to scroll, Home/End to jump, and `v` or Escape to return. Part two is available only after completing part one on Advent of Code. Reopen the reader to refresh it after submitting on the website.
 
-1. Open [adventofcode.com](https://adventofcode.com) and log in.
-2. Open your Chrome or Firefox DevTools (F12).
-3. Go to the Application tab.
-4. On the sidebar, under the Storage section, expand Cookies and click on https://adventofcode.com.
-5. Find the cookie named "session" and copy its value.
-6. Export this value in your shell's config file with the name `AOC_SESSION`.
-   e.g. `export AOC_SESSION="your_session_key"`
+Submitting refreshes server progress before choosing a part and before sending the confirmed answer. Website-accepted answers are imported rather than resubmitted, including when a website submission races with the CLI. Network failures return a connection/proxy error rather than a bare “fetch failed”.
 
-Now, to start a day, run: `pnpm aoc start <day>`.
+Input fetching fills missing or empty `input.txt` files, reuses cached input before downloading, and never replaces a nonempty file. Startup follows the same rules. Fetching from the dashboard automatically reruns your solution.
 
-This will scaffold your day folder, download your input and instructions, save them locally, generate a minimal TypeScript file, and start the development server.
+Use `pnpm aoc sync --year 2025` (optionally `--day 12`) to import server stars and accepted answers and refresh the README. The final completion star needs no second answer. Matching answers keep measured timings; newly imported or changed answers get unknown timings rather than fabricated ones. Sync does not submit answers.
 
-## Utilities
-
-### `run()`
-
-Runs your solutions with utilities and pretty formatting. It will also measure your performance using `node:perf_hooks`.
-
-The most commonly used functions are `part1` and `part2`.
-
-You can destructure context to use utilities like `readInput`, `sum`, `product`, `asc`, `desc`, `by`.
-
-#### `readInput()`
-
-This is a convenient abstraction for reading your input file as we execute built files directly in a worker thread from dist.
-
-It takes a single parameter, `lines` or `groups`, and returns a list.
-
-- `lines` splits your input by newlines. (`\n`)
-- `groups` splits your input by groups. (`\n\n`)
-
-#### `input`
-
-This is the raw input file, unmodified.
-
-#### `sum()` and `product()`
-
-Adds or multiplies two numbers.
-
-#### `asc` and `desc`
-
-These are `compareFn`s for `Array.sort()`.
-
-- `asc` sorts your list in ascending order.
-- `desc` sorts your list in descending order.
-
-## Testing
-
-We also provide a minimal testing framework for testing your solutions. You can add as many tests as you want. It works similarly to your logic for `part1` or `part2`, but you must provide your own input, most likely the example inputs.
-
-This includes a pretty logger similar to Vitest or Jest for pass and fail tests.
-
-Example:
+## Solutions
 
 ```ts
-const exampleInput = `.|...\\....
-|.-.\\.....
-.....|-...
-........|.
-..........
-.........\\
-..../.\\\\..
-.-.-/..|..
-.|....-|.\\
-..//.|....`;
+import { run } from '@aockit/core'
 
 run({
-  part1({ input }) {
-    return part1(_(input));
-  },
-  part2({ input }) {
-    return part2(_(input));
-  },
+  part1: ({ read }) => read('lines').length,
+  part2: async ({ raw }) => raw.length,
   tests: [
-    {
-      name: "Part 1 example",
-      input: exampleInput,
-      expected: 46,
-      solution({ input }) {
-        return part1(parseInput(input));
-      },
-    },
-    {
-      name: "Part 2 example",
-      input: exampleInput,
-      expected: 52,
-      solution({ input }) {
-        return part2(parseInput(input));
-      },
-    },
+    { name: 'Line count', input: 'a\nb', expected: 2, solution: ({ read }) => read('lines').length },
   ],
-});
+})
 ```
 
-## Templates
+Node runs JavaScript or erasable TypeScript directly. Use explicit extensions on relative imports (`./helpers.ts`) and `import type` for type-only imports. Return a string, number, or bigint from a solution, or `undefined` to skip the part. Solve runs store result strings and elapsed milliseconds in `<year>/.aockit.json`; tests and benchmarks do not change those records.
 
-You can create custom templates for different languages by placing them in the `templates/` folder at the root.
+## Custom runners and templates
 
-For example, a Rust template could look like this:
+Pass a command such as `aoc start 01 --runner "cargo run"`, or put that command in a `runner` file under `templates/<name>` and use `aoc start 01 -t <name>`. Commands run in the day folder. To record a part result, print a line such as `Part 1: -42 (took 0.013215ms)`.
+
+## Migrating an existing workspace
+
+Update the CLI and core packages together, close the dashboard, then run these commands from the workspace root:
 
 ```sh
-.
-├── 2023
-└── templates
-    └── rust
-        ├── .aockit.json
-        ├── Cargo.toml
-        └── src
-            └── main.rs
+pnpm aoc migrate --dry-run
+pnpm aoc migrate
 ```
 
-The contents of your `.aockit.json` are important:
+Use `--year 2024` to limit migration to one year. Migration pads folders and JSON day keys, converts legacy builder settings to native Node, and updates generated README sections without overwriting conflicting folders or records. It fixes resolvable local imports, indexes, TypeScript aliases, cross-day references, and proven type-only imports. Ambiguous paths remain unchanged with warnings. Empty JSON placeholders beyond the shortened calendar are removed, but progress, custom configuration, and all folders are preserved. Migration does not contact Advent of Code or rewrite dependencies or custom links.
 
-```json
-{
-  "runner": "cargo run"
-}
-```
-
-This gets removed in the end, and the runner script is added to your year's runner.
-
-Now, you can start with `pnpm aoc start -d 1 -t rust`, where `-t`/`--template` is the name of your template folder.
-
-The next time, it will remember and run your runner command on file changes.
-
-## Builders
-
-### Rolldown
-
-Rolldown is an upcoming reimplementation of Rollup, written in Rust, by the same team behind Vite.
-
-It's still experimental and may not work perfectly.
-
-To use it, install the `rolldown@0.14.0` package and set the builder to `rolldown` in your `.aockit.json`.
-
-```json
-{
-  "builder": "rolldown"
-}
-```
-
-Or add the builder flag to your `aoc start` command:
-
-```sh
-pnpm aoc start -d 1 -b rolldown
-```
-
-### jiti
-
-Uses [unjs/jiti](https;//github.com/unjs/jiti).
-
-To use it, install the `jiti@2.4.1` package and set the builder to `jiti` in your `.aockit.json`.
-
-```json
-{
-  "builder": "jiti"
-}
-```
-
-Or add the builder flag to your `aoc start` command:
-
-```sh
-pnpm aoc start -d 1 -b jiti
-```
+Remove esbuild, jiti, or Rolldown from your own dependencies if no other tools use them. JSX, TypeScript enums, and unresolved bundler aliases still require adaptation to [Node's TypeScript rules](https://nodejs.org/api/typescript.html) or a custom runner.
 
 ## License
 
 Copyright (c) 2024 taskylizard. MIT Licensed.
-
-<!-- Badges -->
-
-[npm-version-src]: https://img.shields.io/npm/v/aockit?style=flat&labelColor=f38ba8&color=585b70&logoColor=white
-[npm-version-href]: https://npmjs.com/package/aockit
-[npm-downloads-src]: https://img.shields.io/npm/dm/aockit?style=flat&labelColor=f38ba8&color=585b70&logoColor=white
-[npm-downloads-href]: https://npmjs.com/package/aockit
-[jsdocs-src]: https://img.shields.io/badge/jsDocs.io-reference-18181B?style=flat&labelColor=f38ba8&color=585b70&logoColor=white
-[jsdocs-href]: https://www.jsdocs.io/package/aockit
-```

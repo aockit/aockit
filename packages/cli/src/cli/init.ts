@@ -1,61 +1,39 @@
 import { existsSync } from 'node:fs'
-import { defineCommand } from 'citty'
 import * as p from '@clack/prompts'
-import { scaffoldYear } from '../core/generators/year'
+import { defineCommand } from 'citty'
 import { colors as c } from 'consola/utils'
-
-function onCancel() {
-  p.cancel('Operation cancelled.')
-  process.exit(0)
-}
+import { scaffoldYear } from '../core/generators/year'
 
 export default defineCommand({
   meta: {
     name: 'init',
-    description: 'Scaffold a Advent of Code year.'
+    description: 'Scaffold an Advent of Code year.'
   },
-  async run() {
-    const firstYear = 2015
-    const currentYear = new Date().getFullYear()
-
-    const years = Array.from({ length: currentYear - firstYear + 1 })
-      .fill(firstYear)
-      .map((val: any, i) => val + i)
-      .reverse()
-
-    console.clear()
-    setTimeout(() => {
-      /** no-op */
-    }, 1000)
-
-    p.intro(c.bgGreenBright(c.black(' aockit ')))
-    const k = await p.group(
-      {
-        year: () =>
-          p.select({
-            message: 'What calendar year do you want to do?',
-            options: years.map((year) => ({ label: year, value: year }))
-          }),
-        builder: () =>
-          p.select({
-            message: 'Builder to use.',
-            options: [
-              { value: 'esbuild', label: 'esbuild' },
-              { value: 'jiti', label: 'jiti' },
-              { value: 'rolldown', label: 'rolldown' }
-            ]
-          })
-      },
-      { onCancel }
-    )
-
-    const year = String(k.year!)
-
-    if (existsSync(year)) {
-      p.log.error(`${year} already exists, aborting.`)
-      process.exit(1)
+  args: {
+    year: {
+      type: 'string',
+      alias: 'y',
+      description: 'Year to scaffold without prompting.'
+    }
+  },
+  async run({ args }) {
+    let year = args.year
+    if (!year) {
+      const current = new Date().getFullYear()
+      const years = Array.from({ length: current - 2014 }, (_, index) =>
+        String(current - index)
+      )
+      p.intro(c.bgGreenBright(c.black(' aockit ')))
+      const selected = await p.select({
+        message: 'Choose an Advent of Code year.',
+        options: years.map((value) => ({ value }))
+      })
+      if (p.isCancel(selected)) return p.cancel('Operation cancelled.')
+      year = selected
     }
 
+    if (!/^\d{4}$/.test(year)) throw new Error('Enter a four-digit year.')
+    if (existsSync(year)) throw new Error(`${year} already exists.`)
     await scaffoldYear(year)
 
     p.outro(`Successfully scaffolded workspace for ${year}.`)

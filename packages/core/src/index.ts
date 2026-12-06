@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { performance } from 'node:perf_hooks'
+import { hrtime } from 'node:process'
+import { parentPort, workerData } from 'node:worker_threads'
 import type { Context, Input, Solution, TestContext } from './types'
 import { c, log } from './util'
 import { createBenchRunner } from './bench/runner'
@@ -70,31 +71,40 @@ export async function run(ctx: Context): Promise<void> {
   if (isTestMode) {
     if (!ctx.tests || ctx.tests.length === 0)
       throw new Error('No tests found to run.')
-    runTests(ctx.tests)
+    await runTests(ctx.tests)
   } else if (isBenchMode) {
     if (!ctx.bench) throw new Error('No benchmarks found to run.')
-    // Wait until benchmarking is done, then exit
-    // This is to prevent the process from exiting before the benchmarking is done
-    await createBenchRunner(ctx, input).then(() => process.exit(0))
+    await createBenchRunner(ctx, input)
   } else {
-    if (ctx.part1) runSolution(ctx.part1, input, 1)
-    if (ctx.part2) runSolution(ctx.part2, input, 2)
+    if (ctx.part1) await runSolution(ctx.part1, input, 1)
+    if (ctx.part2) await runSolution(ctx.part2, input, 2)
   }
 }
 
-function runSolution(solution: Solution, context: Input, part: 1 | 2): void {
-  const startTime = performance.now()
-  const result = solution(context)
-  const time = performance.now() - startTime
+async function runSolution(solution: Solution, context: Input, part: 1 | 2) {
+  const startTime = hrtime.bigint()
+  const value = solution(context)
+  const answer = value instanceof Promise ? await value : value
+  const time = Number(hrtime.bigint() - startTime) / 1e6
+  if (answer === undefined) return
+  if (!['string', 'number', 'bigint'].includes(typeof answer)) {
+    throw new Error(`Part ${part} must return a string, number, or bigint.`)
+  }
+
+  const result = String(answer)
+  if (parentPort && workerData?.aockit) {
+    parentPort.postMessage({ type: 'aockit:result', part, result, time })
+    return
+  }
 
   log.info(
-    `Part ${c.cyan(String(part))} ${c.gray('(')}${c.magenta(`${time.toFixed()}ms`)}${c.gray(
+    `Part ${c.cyan(String(part))} ${c.gray('(')}${c.magenta(`${time.toFixed(6)} ms`)}${c.gray(
       ')'
     )}: ${result}`
   )
 }
 
-function runTests(tests: TestContext[]) {
+async function runTests(tests: TestContext[]) {
   for (const [i, { name, input, expected, solution }] of tests.entries()) {
     const inp: Input = {
       raw: input,
@@ -103,12 +113,12 @@ function runTests(tests: TestContext[]) {
         return input.split(filter).filter(Boolean)
       }
     }
-    const result = solution(inp)
+    const result = await solution(inp)
 
     if (result === expected) {
       testPass(name, i, `Result: ${result}`)
     } else {
-      testFail(name, i, expected.toString(), String(result))
+      testFail(name, i, String(expected), String(result))
     }
   }
 }

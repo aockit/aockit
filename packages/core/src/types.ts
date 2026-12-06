@@ -11,8 +11,8 @@ export interface Input {
   read: (mode: 'lines' | 'groups') => string[]
 }
 
-export type SolutionResult = string | number | bigint
-export type Solution = (input: Input) => SolutionResult
+export type SolutionResult = string | number | bigint | undefined
+export type Solution = (input: Input) => MaybePromise<SolutionResult>
 
 export type MaybePromise<T> = T | Promise<T>
 
